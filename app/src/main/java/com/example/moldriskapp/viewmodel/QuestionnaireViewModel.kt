@@ -1,14 +1,32 @@
 package com.example.moldriskapp.viewmodel
-
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.moldriskapp.data.QuestionnaireData
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import com.example.moldriskapp.data.database.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 
-class QuestionnaireViewModel : ViewModel() {
+class QuestionnaireViewModel(application: Application) : AndroidViewModel(application) {
+    private val repository: EvaluationRepository
+
+    init {
+        val dao = AppDatabase.getDatabase(application).evaluationDao()
+        repository = EvaluationRepository(dao)
+    }
+
     private val _data = MutableStateFlow(QuestionnaireData())
     val data: StateFlow<QuestionnaireData> = _data.asStateFlow()
+
+    // Historial
+    val allEvaluations: StateFlow<List<EvaluationEntity>> = repository.allEvaluations
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val evaluationCount: StateFlow<Int> = repository.evaluationCount
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val averageScore: StateFlow<Double?> = repository.averageScore
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun updateAmbiente(
         humedadVisible: Int,
@@ -50,6 +68,25 @@ class QuestionnaireViewModel : ViewModel() {
             fatiga = fatiga,
             dificultadRespiratoria = dificultadRespiratoria
         )
+    }
+
+    fun saveEvaluation() {
+        viewModelScope.launch {
+            val entity = EvaluationEntity.fromQuestionnaireData(_data.value)
+            repository.insert(entity)
+        }
+    }
+
+    fun deleteEvaluation(evaluation: EvaluationEntity) {
+        viewModelScope.launch {
+            repository.delete(evaluation)
+        }
+    }
+
+    fun deleteAllEvaluations() {
+        viewModelScope.launch {
+            repository.deleteAll()
+        }
     }
 
     fun reset() {

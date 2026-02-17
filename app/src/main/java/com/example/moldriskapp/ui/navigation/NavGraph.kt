@@ -5,12 +5,13 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.moldriskapp.ui.screens.AmbienteScreen
+import com.example.moldriskapp.ui.screens.DetalleScreen
 import com.example.moldriskapp.ui.screens.ExposicionScreen
+import com.example.moldriskapp.ui.screens.HistorialScreen
 import com.example.moldriskapp.ui.screens.ResultadoScreen
 import com.example.moldriskapp.ui.screens.SintomasScreen
 import com.example.moldriskapp.ui.screens.WelcomeScreen
 import com.example.moldriskapp.viewmodel.QuestionnaireViewModel
-
 @Composable
 fun NavGraph(
     navController: NavHostController,
@@ -21,7 +22,7 @@ fun NavGraph(
         startDestination = Routes.WELCOME
     ) {
         composable(Routes.WELCOME) {
-            WelcomeScreen(navController)
+            WelcomeScreen(navController, viewModel)
         }
         composable(Routes.AMBIENTE) {
             AmbienteScreen(navController, viewModel)
@@ -34,6 +35,15 @@ fun NavGraph(
         }
         composable(Routes.RESULTADO) {
             ResultadoScreen(navController, viewModel)
+        }
+        composable(Routes.HISTORIAL) {
+            HistorialScreen(navController, viewModel)
+        }
+        composable(Routes.DETALLE) { backStackEntry ->
+            val evaluationId = backStackEntry.arguments?.getString("evaluationId")?.toLongOrNull()
+            if (evaluationId != null) {
+                DetalleScreen(navController, evaluationId, viewModel)
+            }
         }
     }
 }
